@@ -1,0 +1,5 @@
+Starlight Collection v6 - deployment fix
+IMPORTANT: ZIP CONTENTS ARE AT ROOT. On GitHub upload the individual files (index.html, app.js, outfits.js, etc.) to the ROOT of the starlight-collection repository, NOT inside a starlight-collection-main folder.
+Replace the existing files with the same names and Commit changes. Wait for GitHub Pages deployment. Open in Safari and reload. Existing Supabase records are not touched. No new SQL needed.
+Changes: cache version v10, cache-busting URLs ?v=6 for JS/CSS, root-level archive to avoid nested-directory mistake.
+If you still see the old UI, verify that repository root index.html includes ?v=6, and that GitHub Pages deploys from the branch/folder you updated.
