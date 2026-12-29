@@ -39,7 +39,8 @@
  <section class="catalog">
   <div class="section-head"><div><span class="eyebrow">CARD INDEX</span><h2 id="listHeading">カード一覧</h2></div><button id="batchToggle" class="button secondary small">☑ 一括選択</button></div>
   <div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="カード番号・名前・ブランド" aria-label="カード検索"><button id="clearSearch" aria-label="検索をクリア" hidden>×</button></div>
-  <div class="tabs status-tabs" role="group" aria-label="所持状況"><button class="active" data-filter="all">すべて</button><button data-filter="owned">所持済み</button><button data-filter="wanted">欲しい</button><button data-filter="missing">未所持</button></div>
+  <div class="tabs status-tabs" role="group" aria-label="所持状況"><button class="active" data-filter="all">すべて</button><button data-filter="owned">所持済み</button><button data-filter="wanted">欲しい</button><button data-filter="missing">未所持</button><button data-filter="played" title="自分だけのプレイ記録">プレイ済み</button></div>
+  <p id="playPrivacyNote" class="private-note" hidden>✧ 自分専用のプレイ記録。この端末だけに保存・共有されません。</p>
   <div class="primary-filters">
     <label class="primary-filter">レアリティ<select id="rarity" aria-label="レアリティ"><option value="">すべてのレア度</option><option value="ER">ER · アンコールレア</option><option value="PR">PR · プレミアムレア</option><option value="R">R · レア</option><option value="N">N · ノーマル</option></select></label>
     <label class="primary-filter">タイプ<select id="type" aria-label="タイプ"><option value="">すべてのタイプ</option></select></label>
@@ -48,10 +49,32 @@
   <div class="filter-row extra" id="advanced" hidden><select id="brand" aria-label="ブランド"><option value="">全ブランド</option></select><select id="category" aria-label="カテゴリ"><option value="">全カテゴリ</option></select><button id="resetFilters" class="button secondary small">リセット</button></div>
   <div class="group-control" role="group" aria-label="一覧のグループ分け"><span>並べ方</span><button data-group-by="number">番号順</button><button data-group-by="rarity">レア度別</button><button data-group-by="type">タイプ別</button></div>
   <div class="result-row"><span id="resultCount"></span><button class="text-button" id="layoutToggle" aria-label="一覧表示切り替え">▤ リスト</button></div>
-  <div id="batchBar" class="batchbar" hidden><div><strong id="selectedCount">0件</strong><button id="selectAll" class="text-button">表示分を全選択</button><button id="clearSelection" class="text-button">解除</button></div><div class="batch-actions"><button data-batch="own" class="button gold">✓ 所持にする</button><button data-batch="unown" class="button secondary">所持を外す</button><button data-batch="want" class="button secondary">♡ 欲しい</button><button data-batch="unwant" class="button secondary">欲しいを外す</button></div></div>
+  <div id="batchBar" class="batchbar" hidden><div><strong id="selectedCount">0件</strong><button id="selectAll" class="text-button">表示分を全選択</button><button id="clearSelection" class="text-button">解除</button></div><div class="batch-actions"><button data-batch="own" class="button gold">✓ 所持にする</button><button data-batch="unown" class="button secondary">所持を外す</button><button data-batch="want" class="button secondary">♡ 欲しい</button><button data-batch="unwant" class="button secondary">欲しいを外す</button><button data-batch="play" class="button play-batch">▶ プレイ済みにする</button><button data-batch="unplay" class="button secondary">プレイ記録を外す</button></div></div>
   <div id="cardList" class="card-grid"></div>
   <div id="emptyState" class="empty" hidden>該当するカードがありません。<br><button id="emptyReset" class="button secondary">絞り込みを解除</button></div>
  </section>
+</section>
+<section id="albumPage" hidden>
+ <div class="page-intro album-intro"><span class="eyebrow">PLAY MEMORIES</span><h2>プレイアルバム</h2><p>お気に入りのプレイ画像を、ふたりの思い出に。</p></div>
+ <div class="panel" id="albumGate"><h3>ふたりの共有ルームが必要です</h3><p>共有・設定からログインしてルームを作成・参加してね。</p><button class="button gold" data-page="share">共有・設定へ</button></div>
+ <div id="albumContent" hidden>
+  <section class="panel album-upload">
+   <div class="section-head"><h3>画像を追加</h3><span class="private-tag">🔒 ルーム限定</span></div>
+   <p>ダウンロードしたプレイ画像をまとめて選べます。元の画質のまま、ふたりだけに共有されるよ。</p>
+   <input type="file" id="albumFileInput" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" multiple hidden>
+   <button id="albumPick" class="button gold album-pick"><span aria-hidden="true">＋</span> 画像をまとめて選ぶ</button>
+   <div id="albumPendingRow" class="album-pending" hidden><span id="albumPendingText"></span><button id="albumClear" class="text-button">選択解除</button></div>
+   <div id="albumUploadProgress" class="album-progress" hidden role="status" aria-live="polite"></div>
+   <button id="albumUpload" class="button secondary" hidden>選択した画像をアップロード</button>
+   <p class="hint">PNG・JPEG・WebP・GIF ／ 1枚10MBまで、1回20枚まで。</p>
+  </section>
+  <div class="section-head album-list-title"><div><h2>思い出ギャラリー</h2><p class="album-count" id="albumCount">0枚</p></div><button id="albumRefresh" class="button secondary small">↻ 更新</button></div>
+  <div class="segmented album-filters" role="group" aria-label="画像を投稿した人"><button data-album-filter="all" class="active">ふたり</button><button data-album-filter="mine">自分</button><button data-album-filter="partner">相手</button></div>
+  <p id="albumError" class="album-error" hidden role="status"></p>
+  <div id="albumGrid" class="album-grid"></div>
+  <div id="albumEmpty" class="empty album-empty" hidden><div aria-hidden="true">✧</div><strong>まだ画像がありません</strong><p>プレイ画像を追加して、思い出を残そう！</p></div>
+  <button id="albumMore" class="button secondary album-more" hidden>もっと見る</button>
+ </div>
 </section>
 <section id="sharePage" hidden>
  <div class="page-intro"><span class="eyebrow">TOGETHER</span><h2>ふたりの共有</h2><p>それぞれのアカウントで、所持と欲しいカードを共有。</p></div>
@@ -79,9 +102,15 @@
  <div class="panel"><h3>ホーム画面に追加</h3><p>iPhoneのSafariで共有ボタンを押し、「ホーム画面に追加」を選んでね。</p></div>
 </section>
 </main>
+<div id="albumViewer" class="album-viewer" hidden role="dialog" aria-modal="true" aria-label="プレイ画像の拡大表示">
+ <div class="album-viewer-top"><div><strong id="albumViewerOwner"></strong><p id="albumViewerDate"></p></div><button id="albumViewerClose" class="button secondary" aria-label="閉じる">✕</button></div>
+ <div class="album-viewer-image"><img id="albumViewerImg" alt="プレイ画像の拡大表示"></div>
+ <div class="album-viewer-bottom"><button id="albumViewerDelete" class="button secondary" hidden>この画像を削除</button></div>
+</div>
 <nav class="bottom-nav" aria-label="ナビゲーション">
  <button data-page="cards" class="active"><b aria-hidden="true">▦</b><span>カード</span></button>
  <button data-page="wishlist"><b aria-hidden="true">♡</b><span>欲しい</span></button>
+ <button data-page="album"><b aria-hidden="true">▧</b><span>アルバム</span></button>
  <button data-page="share"><b aria-hidden="true">♧</b><span>共有・設定</span></button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>

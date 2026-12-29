@@ -16,6 +16,20 @@ const normalize=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s・
 const blank={owned:false,wanted:false};
 const isShared=()=>!!(user&&room);
 const mate=()=>members.find(m=>m.user_id!==user?.id);
+// Private play data is never sent to Supabase or shared with a partner.
+let playCacheKey="",playCache={};
+function privatePlayKey(){return "at-private-played-v1:"+(user?.id||"device")}
+function privatePlayMap(){
+ const key=privatePlayKey();
+ if(playCacheKey!==key){playCacheKey=key;const saved=safeGet(key,{});playCache=saved&&typeof saved==="object"&&!Array.isArray(saved)?saved:{}}
+ return playCache;
+}
+function played(key){return privatePlayMap()[key]===true}
+function setPlayed(changes){
+ const next={...privatePlayMap()};for(const [key,value] of changes){if(!byKey.has(key))continue;if(value)next[key]=true;else delete next[key]}
+ if(!safeSet(privatePlayKey(),next)){toast("プレイ記録を端末に保存できませんでした");return false}
+ playCache=next;return true;
+}
 function own(key){return isShared()?(shared[user.id]?.[key]||blank):(local[key]||blank)}
 function other(key){let m=mate();return m?(shared[m.user_id]?.[key]||blank):blank}
 function current(key){const a=own(key),b=other(key);return scope==="mine"?a:scope==="partner"?b:{owned:a.owned||b.owned,wanted:a.wanted||b.wanted}}
@@ -27,7 +41,7 @@ function getVisible(){
  return cards.filter(c=>{
   if(series&&group(c)!==series||rarity&&c.rarity!==rarity||variant&&c.variant!==variant||type&&c.type!==type||brand&&c.brand!==brand||category&&c.category!==category)return false;
   if(search&&!normalize([c.id,c.key,c.name,c.brand,c.type,c.category,c.variant,c.rarity].join(" ")).includes(search))return false;
-  const t=current(c.key);return statusFilter==="all"||statusFilter==="owned"&&t.owned||statusFilter==="wanted"&&t.wanted||statusFilter==="missing"&&!t.owned
+  const t=current(c.key);return statusFilter==="all"||statusFilter==="owned"&&t.owned||statusFilter==="wanted"&&t.wanted||statusFilter==="missing"&&!t.owned||statusFilter==="played"&&scope==="mine"&&played(c.key)
  });
 }
 function renderSummary(){
@@ -41,8 +55,10 @@ function renderSummary(){
 function officialLink(c){return "https://dcd.aikatsu.com/encore/cardlist/?search=true&free="+encodeURIComponent(c.id+"_"+c.rarity)}
 function cardHtml(c){
  const a=own(c.key),b=other(c.key),v=current(c.key),p=mate(),chosen=selected.has(c.key),isEdit=scope!=="partner",color=types[c.type]||"#b9c7d8",rareColor=rarities[c.rarity]?.color||"#b9c7d8",stateClass=v.owned?" is-owned":"",selectionClass=chosen?" is-selected":"";
+ const hasPlayed=scope==="mine"&&played(c.key);
+ const playAction=!batch&&scope==="mine"?'<button class="play-check '+(hasPlayed?'on':'')+'" data-action="play" aria-pressed="'+hasPlayed+'" aria-label="'+h(c.name)+' 自分専用プレイ記録"><span>'+(hasPlayed?'✓':'▶')+'</span>'+(hasPlayed?'プレイ済み':'プレイ記録')+'</button>':'';
  const action=batch?'<button class="select-card '+(chosen?'checked':'')+'" data-action="select" aria-pressed="'+chosen+'">'+(chosen?'✓ 選択済み':'＋ 選択する')+'</button>':isEdit?'<div class="card-actions"><button class="own '+(a.owned?'on':'')+'" data-action="own" aria-pressed="'+a.owned+'" aria-label="'+h(c.name)+' 所持チェック"><span>'+(a.owned?'✓':'○')+'</span>'+(a.owned?'所持済み':'所持')+'</button><button class="want '+(a.wanted?'on':'')+'" data-action="want" aria-pressed="'+a.wanted+'" aria-label="'+h(c.name)+' 欲しい"><span>'+(a.wanted?'♥':'♡')+'</span>欲しい</button></div>':'<div class="card-actions"><span class="partner-pill '+(b.owned?'yes':'')+'">'+(b.owned?'✓ 所持済み':'未所持')+'</span><span class="partner-pill">'+(b.wanted?'♥ 欲しい':'―')+'</span></div>';
- return '<article class="card-item'+stateClass+selectionClass+'" data-key="'+h(c.key)+'" style="--accent:'+color+';--rare-color:'+rareColor+'"><div class="card-top"><span class="card-id">'+h(c.id)+'</span><span class="tag" title="'+h(rarities[c.rarity]?.label||c.rarity)+'">'+h(c.rarity)+'</span><span class="variant-label '+(c.variant==="パラレル"?'parallel':'')+'">'+(c.variant==="パラレル"?'✧ パラレル':group(c)==="EP"?"プロモーション":"通常版")+'</span></div><div class="card-body"><div class="card-name">'+h(c.name)+'</div><div class="meta"><span class="type-chip"><i></i>'+h(c.type)+'</span><span class="category-label">'+h(c.category)+'</span><br>'+h(c.brand)+'</div><div class="detail-row"><a class="official" href="'+h(officialLink(c))+'" target="_blank" rel="noopener" aria-label="'+h(c.id)+' 公式カード画像を確認">公式画像 ↗</a>'+(p&&scope!=="partner"?'<span class="partner-pill '+(b.owned?'yes':'')+'">'+h(p.display_name)+' '+(b.owned?'✓':'○')+(b.wanted?' ♥':'')+'</span>':'')+'</div>'+action+'</div></article>';
+ return '<article class="card-item'+stateClass+selectionClass+'" data-key="'+h(c.key)+'" style="--accent:'+color+';--rare-color:'+rareColor+'"><div class="card-top"><span class="card-id">'+h(c.id)+'</span><span class="tag" title="'+h(rarities[c.rarity]?.label||c.rarity)+'">'+h(c.rarity)+'</span><span class="variant-label '+(c.variant==="パラレル"?'parallel':'')+'">'+(c.variant==="パラレル"?'✧ パラレル':group(c)==="EP"?"プロモーション":"通常版")+'</span></div><div class="card-body"><div class="card-name">'+h(c.name)+'</div><div class="meta"><span class="type-chip"><i></i>'+h(c.type)+'</span><span class="category-label">'+h(c.category)+'</span><br>'+h(c.brand)+'</div><div class="detail-row"><a class="official" href="'+h(officialLink(c))+'" target="_blank" rel="noopener" aria-label="'+h(c.id)+' 公式カード画像を確認">公式画像 ↗</a>'+(p&&scope!=="partner"?'<span class="partner-pill '+(b.owned?'yes':'')+'">'+h(p.display_name)+' '+(b.owned?'✓':'○')+(b.wanted?' ♥':'')+'</span>':'')+'</div>'+action+playAction+'</div></article>';
 }
 function groupedCardHtml(list){
  if(groupBy==="number"||!["rarity","type"].includes(groupBy))return list.map(cardHtml).join("");
@@ -58,20 +74,22 @@ function groupedCardHtml(list){
 }
 function render(){
  if(scope!=="mine"&&!mate()){scope="mine";batch=false;selected.clear()}
+ if(scope!=="mine"&&statusFilter==="played")statusFilter="all";
  renderSummary();visible=getVisible();const mode=scope==="partner";if(mode){batch=false;selected.clear()}
  $("cardList").classList.toggle("list-mode",layout==="list");$("layoutToggle").textContent=layout==="list"?"▦ グリッド":"▤ リスト";
  $("cardList").innerHTML=groupedCardHtml(visible);$("emptyState").hidden=visible.length>0;
  $("resultCount").textContent=visible.length+" / "+cards.length+" 種を表示";
- $("listHeading").textContent=statusFilter==="wanted"?"欲しいカード":"カード一覧";
+ $("listHeading").textContent=statusFilter==="wanted"?"欲しいカード":statusFilter==="played"?"自分のプレイ記録":"カード一覧";
+ $("playPrivacyNote").hidden=statusFilter!=="played";
  $("batchBar").hidden=!batch;$("batchToggle").classList.toggle("gold",batch);$("batchToggle").classList.toggle("secondary",!batch);$("batchToggle").textContent=batch?"選択を終了":"☑ 一括選択";$("batchToggle").disabled=mode;
- $("selectedCount").textContent=selected.size+" 件選択";document.querySelectorAll("[data-batch]").forEach(b=>b.disabled=!selected.size||cloudBusy);
+ $("selectedCount").textContent=selected.size+" 件選択";document.querySelectorAll("[data-batch]").forEach(b=>{const privateAction=["play","unplay"].includes(b.dataset.batch);b.hidden=privateAction&&scope!=="mine";b.disabled=!selected.size||(cloudBusy&&!privateAction)});
  document.querySelectorAll("[data-filter]").forEach(b=>{b.classList.toggle("active",b.dataset.filter===statusFilter);b.setAttribute("aria-pressed",String(b.dataset.filter===statusFilter))});
  document.querySelectorAll("[data-page]").forEach(b=>{if(b.closest("nav")){b.classList.toggle("active",b.dataset.page===page);b.setAttribute("aria-current",b.dataset.page===page?"page":"false")}});
  document.querySelectorAll("[data-group-by]").forEach(b=>{const active=b.dataset.groupBy===groupBy;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
  $("clearSearch").hidden=!$("search").value;
  setStatus();
 }
-function setPage(next){page=next;$("collectionPage").hidden=next==="share";$("sharePage").hidden=next!=="share";if(next==="wishlist")statusFilter="wanted";else if(next==="cards")statusFilter="all";batch=false;selected.clear();render();renderShare();window.scrollTo({top:0,behavior:"instant"})}
+function setPage(next){closeAlbumViewer();page=next;$("collectionPage").hidden=next==="share"||next==="album";$("sharePage").hidden=next!=="share";$("albumPage").hidden=next!=="album";if(next==="wishlist")statusFilter="wanted";else if(next==="cards")statusFilter="all";batch=false;selected.clear();render();renderShare();if(next==="album")void refreshAlbum(true);window.scrollTo({top:0,behavior:"instant"})}
 function reset(){["search","series","rarity","variant","type","brand","category"].forEach(id=>$(id).value="");statusFilter="all";selected.clear();render()}
 function appendOptions(id,values){for(let value of [...new Set(values)].sort((a,b)=>a.localeCompare(b,"ja"))){const opt=document.createElement("option");opt.value=value;opt.textContent=value;$(id).append(opt)}}
 appendOptions("brand",cards.map(c=>c.brand));appendOptions("type",cards.map(c=>c.type));appendOptions("category",cards.map(c=>c.category));
@@ -81,7 +99,7 @@ $("moreFilters").onclick=()=>{advanced=!advanced;$("advanced").hidden=!advanced;
 $("resetFilters").onclick=reset;$("emptyReset").onclick=reset;
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 document.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{scope=b.dataset.scope;selected.clear();render()});
-document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{statusFilter=b.dataset.filter;page=statusFilter==="wanted"?"wishlist":"cards";render()});
+document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{statusFilter=b.dataset.filter;if(statusFilter==="played"){scope="mine";selected.clear();batch=false}page=statusFilter==="wanted"?"wishlist":"cards";render()});
 document.querySelectorAll("[data-group-by]").forEach(b=>b.onclick=()=>{groupBy=b.dataset.groupBy;safeSet("at-group-by-v2",groupBy);render()});
 $("layoutToggle").onclick=()=>{layout=layout==="grid"?"list":"grid";safeSet("at-layout",layout);render()};
 $("batchToggle").onclick=()=>{batch=!batch;selected.clear();render()};
@@ -91,11 +109,19 @@ $("cardList").addEventListener("click",async e=>{
  let btn=e.target.closest("button[data-action]");if(!btn)return;
  let key=btn.closest("[data-key]").dataset.key,action=btn.dataset.action;
  if(action==="select"){selected.has(key)?selected.delete(key):selected.add(key);render();return}
+ if(action==="play"){if(scope!=="mine")return;const next=!played(key);if(setPlayed([[key,next]])){render();toast(next?"自分だけのプレイ記録に追加したよ":"プレイ記録を外しました")}return}
  if(cloudBusy){toast("同期が完了してから操作してね");return}
  let state={...own(key)};if(action==="own")state.owned=!state.owned;else if(action==="want")state.wanted=!state.wanted;await changeStates([[key,state]]);
 });
 document.querySelectorAll("[data-batch]").forEach(b=>b.onclick=async()=>{
- if(!selected.size||cloudBusy)return;const action=b.dataset.batch,count=selected.size;
+ if(!selected.size)return;const action=b.dataset.batch,count=selected.size;
+ if(action==="play"||action==="unplay"){
+  if(scope!=="mine")return;
+  if(action==="unplay"&&!confirm(count+"件のプレイ記録を外しますか？"))return;
+  if(setPlayed([...selected].map(key=>[key,action==="play"]))){selected.clear();batch=false;render();toast(count+"件のプレイ記録を更新したよ")}
+  return;
+ }
+ if(cloudBusy)return;
  if((action==="unown"||action==="unwant")&&!confirm(count+"件のチェックを外しますか？"))return;
  const changes=[...selected].map(key=>{let state={...own(key)};if(action==="own")state.owned=true;if(action==="unown")state.owned=false;if(action==="want")state.wanted=true;if(action==="unwant")state.wanted=false;return[key,state]});
  if(await changeStates(changes)){selected.clear();batch=false;render();toast(count+"件を更新しました")}
@@ -117,6 +143,7 @@ async function changeStates(changes){
  if(ok)void refreshShared();return ok;
 }
 function renderShare(){
+ renderAlbum();
  const configured=!!(config.url&&config.key);
  $("connectionPanel").hidden=!!user;
  $("loginPanel").hidden=!configured||!!user;
@@ -170,7 +197,7 @@ function startRealtime(){
  if(!room||!user)return;
  let id=room.id;
  channel=client.channel("at-room-"+id).on("postgres_changes",{event:"*",schema:"public",table:"at_card_states",filter:"room_id=eq."+id},()=>void refreshShared()).on("postgres_changes",{event:"*",schema:"public",table:"at_members",filter:"room_id=eq."+id},()=>void refreshShared()).subscribe();
- poll=setInterval(()=>{if(!document.hidden)void refreshShared()},8000);
+ poll=setInterval(()=>{if(!document.hidden){void refreshShared();if(page==="album")void refreshAlbum()}},8000);
  void refreshShared()
 }
 $("authForm").onsubmit=async e=>{
@@ -201,7 +228,7 @@ $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(room.i
 $("manualSync").onclick=async()=>{await refreshShared();toast(connected?"同期しました":"同期できませんでした")};
 $("importLocal").onclick=async()=>{if(!confirm("この端末でチェックしたカードを自分の共有データへ追加します。既存チェックは消しません。"))return;const changes=Object.entries(local).filter(([key,s])=>byKey.has(key)&&(s.owned||s.wanted)).map(([key,s])=>[key,{owned:!!(s.owned||own(key).owned),wanted:!!(s.wanted||own(key).wanted)}]);if(await changeStates(changes))toast("端末のチェックを取り込みました")};
 $("signOut").onclick=async()=>{if(!client)return;if(!confirm("ログアウトしますか？共有データはサーバーに残ります。"))return;try{const {error}=await client.auth.signOut();if(error)throw error;stopRealtime();user=null;room=null;members=[];shared={};scope="mine";render();renderShare();toast("ログアウトしました")}catch(e){toast("ログアウトできませんでした")}};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshShared()});window.addEventListener("online",()=>void refreshShared());window.addEventListener("offline",()=>{connected=false;setStatus()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){void refreshShared();if(page==="album")void refreshAlbum(true)}});window.addEventListener("online",()=>void refreshShared());window.addEventListener("offline",()=>{connected=false;setStatus()});
 async function boot(){
  render();renderShare();
  if(config.url&&config.key){
@@ -217,4 +244,183 @@ async function boot(){
   }catch(e){console.warn(e);toast("共有設定を確認してください")}
  }
 }
+// Room-only play image album. Files are kept unchanged in a private bucket.
+// Temporary image URLs are only requested for objects the current member may read.
+const ALBUM_BUCKET="starlight-play-album",ALBUM_MAX=10*1024*1024,ALBUM_BATCH=20;
+const ALBUM_MIME={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif"};
+let albumIdentityKey="",albumEpoch=0,albumRows=[],albumUrls=new Map(),albumFilter="all",albumLimit=24,albumPending=[],albumLoading=false,albumUploading=false,albumError="",albumPhotoPath="",albumLastRefresh=0,albumRenderedHtml="";
+function albumIdentity(){return isShared()&&client?room.id+"/"+user.id:""}
+function closeAlbumViewer(){
+ albumPhotoPath="";$("albumViewer").hidden=true;$("albumViewerImg").removeAttribute("src");
+}
+function ensureAlbumIdentity(){
+ const key=albumIdentity();if(key===albumIdentityKey)return;
+ albumIdentityKey=key;albumEpoch++;albumRows=[];albumUrls.clear();albumPending=[];albumLimit=24;albumFilter="all";albumLoading=false;albumUploading=false;albumError="";albumLastRefresh=0;albumRenderedHtml="";$("albumGrid").innerHTML="";
+ $("albumUploadProgress").hidden=true;$("albumFileInput").value="";closeAlbumViewer();
+}
+function albumFiltered(){
+ return albumRows.filter(r=>albumFilter==="all"||(albumFilter==="mine"?r.owner===user?.id:r.owner!==user?.id))
+}
+function albumOwner(row){return members.find(m=>m.user_id===row.owner)?.display_name||(row.owner===user?.id?"自分":"相手")}
+function albumDate(row){
+ const d=new Date(row.created_at||"");
+ return Number.isNaN(d.getTime())?"":d.toLocaleDateString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit"})
+}
+function albumUrl(path){const link=albumUrls.get(path);return link&&link.expires>Date.now()?link.url:""}
+function renderAlbum(){
+ ensureAlbumIdentity();
+ if(page!=="album")return;
+ const available=!!albumIdentityKey;
+ $("albumGate").hidden=available;$("albumContent").hidden=!available;
+ if(!available)return;
+ const total=albumPending.reduce((a,r)=>a+r.file.size,0);
+ $("albumPendingRow").hidden=!albumPending.length;
+ $("albumPendingText").textContent=albumPending.length+" 枚選択 · "+(total/1024/1024).toFixed(1)+" MB";
+ $("albumPick").disabled=albumUploading;$("albumClear").disabled=albumUploading;
+ $("albumUpload").hidden=!albumPending.length;$("albumUpload").disabled=albumUploading||!albumPending.length;
+ $("albumUpload").textContent=albumUploading?"アップロード中…":albumPending.length+" 枚をアップロード";
+ $("albumRefresh").disabled=albumLoading||albumUploading;
+ $("albumError").hidden=!albumError;$("albumError").textContent=albumError;
+ document.querySelectorAll("[data-album-filter]").forEach(b=>{const active=b.dataset.albumFilter===albumFilter;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
+ const filtered=albumFiltered(),show=filtered.slice(0,albumLimit);
+ $("albumCount").textContent=filtered.length+" 枚"+(albumLoading?" · 読み込み中…":"");
+ $("albumEmpty").hidden=filtered.length>0||albumLoading||!!albumError;
+ $("albumMore").hidden=filtered.length<=albumLimit;
+ const html=show.map(row=>{
+  const url=albumUrl(row.path),name=albumOwner(row),date=albumDate(row);
+  return '<button class="album-tile" data-photo="'+h(row.path)+'" aria-label="'+h(name)+' のプレイ画像を拡大"><div class="album-thumb">'+(url?'<img src="'+h(url)+'" alt="'+h(name)+' のプレイ画像" loading="lazy" decoding="async">':'<span class="album-placeholder">画像を表示</span>')+'</div><div class="album-tile-meta"><strong>'+h(name)+'</strong><span>'+h(date)+'</span></div></button>'
+ }).join("");
+ // Don't replace existing image nodes during polls unless the actual view changes.
+ if(albumRenderedHtml!==html){$("albumGrid").innerHTML=html;albumRenderedHtml=html}
+}
+async function listAlbumMember(uid,rid){
+ const out=[],bucket=client.storage.from(ALBUM_BUCKET);
+ for(let offset=0; ;offset+=100){
+  const {data,error}=await bucket.list(rid+"/"+uid,{limit:100,offset,sortBy:{column:"created_at",order:"desc"}});
+  if(error)throw error;const items=data||[];
+  for(const file of items){
+   if(!file.id||!/^[-a-f0-9]{36}\.(png|jpg|webp|gif)$/i.test(file.name))continue;
+   out.push({path:rid+"/"+uid+"/"+file.name,owner:uid,created_at:file.created_at||file.updated_at||""})
+  }
+  if(items.length<100)break;
+ }
+ return out;
+}
+async function signAlbumRows(rows){
+ const key=albumIdentityKey,epoch=albumEpoch;
+ const paths=[...new Set(rows.map(r=>r.path))].filter(path=>!albumUrl(path));
+ if(!paths.length)return;
+ // URLs are short-lived, and the bucket itself is never public.
+ const {data,error}=await client.storage.from(ALBUM_BUCKET).createSignedUrls(paths,300);
+ if(key!==albumIdentity()||epoch!==albumEpoch)return;
+ if(error)throw error;
+ for(let i=0;i<(data||[]).length;i++){
+  const item=data[i],path=item.path||paths[i];
+  if(paths.includes(path)&&item.signedUrl&&!item.error)albumUrls.set(path,{url:item.signedUrl,expires:Date.now()+270000});
+ }
+}
+async function refreshAlbum(force=false){
+ ensureAlbumIdentity();
+ if(!albumIdentityKey||page!=="album"||albumLoading||albumUploading)return;
+ if(!force&&Date.now()-albumLastRefresh<15000)return;
+ const key=albumIdentityKey,epoch=albumEpoch,rid=room.id;
+ albumLoading=true;albumLastRefresh=Date.now();renderAlbum();
+ try{
+  const uids=[...new Set([user.id,...members.map(m=>m.user_id)])];
+  const sets=await Promise.all(uids.map(uid=>listAlbumMember(uid,rid)));
+  if(key!==albumIdentity()||epoch!==albumEpoch)return;
+  albumRows=sets.flat().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  const keep=new Set(albumRows.map(r=>r.path));for(const path of albumUrls.keys())if(!keep.has(path))albumUrls.delete(path);
+  await signAlbumRows(albumFiltered().slice(0,albumLimit));
+  if(key!==albumIdentity()||epoch!==albumEpoch)return;
+  albumError="";
+ }catch(e){
+  if(key!==albumIdentity()||epoch!==albumEpoch)return;
+  albumError="アルバムを読み込めませんでした。通信状態と、アルバム追加用のSQL設定を確認してね。";console.warn(e);
+ }finally{if(key===albumIdentity()&&epoch===albumEpoch){albumLoading=false;renderAlbum()}}
+}
+async function renderAlbumSelection(){
+ renderAlbum();
+ const key=albumIdentityKey,epoch=albumEpoch;
+ if(!key)return;
+ try{await signAlbumRows(albumFiltered().slice(0,albumLimit));}
+ catch(e){if(key===albumIdentity()&&epoch===albumEpoch){albumError="画像を読み込めませんでした。更新してみてね。";console.warn(e)}}
+ if(key===albumIdentity()&&epoch===albumEpoch)renderAlbum()
+}
+function fileKind(file){
+ const type=(file.type||"").toLowerCase();if(ALBUM_MIME[type])return {mime:type,ext:ALBUM_MIME[type]};
+ if(type&&type!=="application/octet-stream")return null;
+ const ext=(file.name.split(".").pop()||"").toLowerCase(),mime=Object.keys(ALBUM_MIME).find(m=>ALBUM_MIME[m]===ext||(ext==="jpeg"&&m==="image/jpeg"));
+ return mime?{mime,ext:ALBUM_MIME[mime]}:null;
+}
+function newAlbumId(){
+ if(crypto.randomUUID)return crypto.randomUUID();
+ const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const h=[...a].map(b=>b.toString(16).padStart(2,"0")).join("");
+ return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20)
+}
+$("albumPick").onclick=()=>{if(albumIdentity()&&!albumUploading)$("albumFileInput").click()};
+$("albumFileInput").onchange=()=>{
+ ensureAlbumIdentity();if(!albumIdentityKey||albumUploading)return;
+ let skipped=0;
+ for(const file of Array.from($("albumFileInput").files||[])){
+  const kind=fileKind(file);if(!kind||file.size<=0||file.size>ALBUM_MAX||albumPending.length>=ALBUM_BATCH){skipped++;continue}
+  // Prevent selecting the same file twice in one pending batch.
+  if(albumPending.some(p=>p.file.name===file.name&&p.file.size===file.size&&p.file.lastModified===file.lastModified)){skipped++;continue}
+  albumPending.push({file,...kind,id:newAlbumId()})
+ }
+ $("albumFileInput").value="";$("albumUploadProgress").hidden=true;renderAlbum();
+ if(skipped)toast(skipped+" 枚は形式・容量・重複・20枚の上限により選択できませんでした")
+};
+$("albumClear").onclick=()=>{if(albumUploading)return;albumPending=[];$("albumUploadProgress").hidden=true;renderAlbum()};
+$("albumUpload").onclick=async()=>{
+ ensureAlbumIdentity();if(!albumIdentityKey||albumUploading||!albumPending.length)return;
+ const key=albumIdentityKey,rid=room.id,uid=user.id,epoch=++albumEpoch,queue=[...albumPending],bucket=client.storage.from(ALBUM_BUCKET);
+ albumUploading=true;albumLoading=false;albumError="";$("albumUploadProgress").hidden=false;renderAlbum();
+ let success=0,failed=[];
+ for(let i=0;i<queue.length;i++){
+  if(key!==albumIdentity()||epoch!==albumEpoch)return;
+  const item=queue[i],path=rid+"/"+uid+"/"+item.id+"."+item.ext;
+  $("albumUploadProgress").textContent=(i+1)+" / "+queue.length+" 枚目をアップロード中…";
+  try{
+   const {error}=await bucket.upload(path,item.file,{contentType:item.mime,cacheControl:"60",upsert:false});
+   if(error)throw error;success++;
+  }catch(e){console.warn(e);failed.push(item)}
+ }
+ if(key!==albumIdentity()||epoch!==albumEpoch)return;
+ albumPending=failed;albumUploading=false;
+ $("albumUploadProgress").textContent=success+" 枚を保存しました"+(failed.length?"。"+failed.length+" 枚は再試行できます。":"！");
+ $("albumUploadProgress").hidden=false;renderAlbum();await refreshAlbum(true);
+ // A request whose response was lost may have already stored the file.
+ // Keep stable IDs and remove any retry item verified in the actual bucket listing.
+ if(key===albumIdentity()&&epoch===albumEpoch&&failed.length){
+  const present=new Set(albumRows.map(r=>r.path));albumPending=albumPending.filter(item=>!present.has(rid+"/"+uid+"/"+item.id+"."+item.ext));renderAlbum()
+ }
+};
+$("albumRefresh").onclick=()=>void refreshAlbum(true);
+$("albumMore").onclick=()=>{albumLimit+=24;void renderAlbumSelection()};
+document.querySelectorAll("[data-album-filter]").forEach(b=>b.onclick=()=>{albumFilter=b.dataset.albumFilter;albumLimit=24;void renderAlbumSelection()});
+$("albumGrid").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-photo]");if(!button)return;const row=albumRows.find(r=>r.path===button.dataset.photo);if(!row||!albumIdentity())return;
+ const key=albumIdentityKey,epoch=albumEpoch;
+ try{await signAlbumRows([row]);if(key!==albumIdentity()||epoch!==albumEpoch||page!=="album")return;
+  const url=albumUrl(row.path);if(!url)throw new Error("missing signed URL");
+  albumPhotoPath=row.path;$("albumViewerImg").src=url;$("albumViewerOwner").textContent=albumOwner(row);$("albumViewerDate").textContent=albumDate(row);
+  $("albumViewerDelete").hidden=row.owner!==user?.id;$("albumViewer").hidden=false;
+ }catch(e){toast("画像を開けませんでした。更新してみてね");console.warn(e)}
+});
+$("albumViewerClose").onclick=closeAlbumViewer;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("albumViewer").hidden)closeAlbumViewer()});
+$("albumViewerDelete").onclick=async()=>{
+ const row=albumRows.find(r=>r.path===albumPhotoPath);
+ if(!row||row.owner!==user?.id||!albumIdentity()||albumUploading)return;
+ if(!confirm("この画像を共有アルバムから削除しますか？"))return;
+ const key=albumIdentityKey,epoch=++albumEpoch;albumLoading=false;$("albumViewerDelete").disabled=true;
+ try{
+  const {error}=await client.storage.from(ALBUM_BUCKET).remove([row.path]);if(error)throw error;
+  if(key!==albumIdentity()||epoch!==albumEpoch)return;
+  albumRows=albumRows.filter(r=>r.path!==row.path);albumUrls.delete(row.path);closeAlbumViewer();toast("画像を削除しました");renderAlbum();await refreshAlbum(true)
+ }catch(e){if(key===albumIdentity()&&epoch===albumEpoch){toast("削除できませんでした");console.warn(e)}}
+ finally{$("albumViewerDelete").disabled=false}
+};
+
 boot();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(console.warn);

@@ -27,3 +27,42 @@ main{max-width:1050px;margin:auto;padding:18px 14px calc(90px + var(--safe))}.he
 .group-heading h3 i{background:var(--group-color)}
 .group-heading span{font-size:11px;white-space:nowrap;color:var(--muted)}
 @media(max-width:370px){.group-control>span{display:none}.group-control button{font-size:11px}.filter-row>.button.small{font-size:11px;padding:8px}}
+
+/* Personal play tracking: visually distinct, no shared status. */
+.status-tabs{gap:3px}.status-tabs button{font-size:11px;padding:10px 2px;min-width:0}
+.play-check{width:100%;min-height:34px;padding:7px 4px;border:1px solid #3d5664;border-radius:8px;background:#182a35;color:#b5d1d6;display:flex;justify-content:center;align-items:center;gap:5px;font-size:11px;font-weight:700}
+.play-check span{font-size:12px;line-height:1}
+.play-check.on{border-color:#80d8c8;background:#21483f;color:#d2fff2;font-weight:800}
+.play-batch{background:#254439;color:#c1f4e4;border-color:#5a8d80}
+.private-note{font-size:11px;padding:8px 10px;margin:0 0 10px;color:#b5e5d7;background:#17312e;border:1px solid #345853;border-radius:8px;line-height:1.5}
+@media(max-width:350px){.status-tabs button{font-size:10px}}
+
+/* Private room play-photo album */
+.album-intro{position:relative}
+.album-upload{border-color:#6f654c;background:linear-gradient(145deg,#243146,#192232 70%)}
+.album-upload .section-head{margin-bottom:0}
+.private-tag{font-size:10px;font-weight:750;color:#e9ce96;background:#111a29;border:1px solid #6d654e;border-radius:999px;padding:6px 8px;white-space:nowrap}
+.album-pick{min-height:52px;font-size:14px;width:100%}.album-pick span{font-size:23px;font-weight:500}
+.album-pending{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--gold);font-size:12px}
+.album-progress{background:#152837;border:1px solid #4d7885;padding:10px;border-radius:9px;color:#bde4ed;font-size:12px;line-height:1.5}
+.album-list-title{margin-top:25px;margin-bottom:7px}.album-list-title h2{font-size:21px}
+.album-count{font-size:11px;margin-top:4px}.album-filters{margin:8px 0 15px}
+.album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.album-tile{min-width:0;border:1px solid var(--line);background:var(--surface);overflow:hidden;border-radius:13px;padding:0;text-align:left;display:flex;flex-direction:column;box-shadow:0 5px 18px #0002}
+.album-thumb{aspect-ratio:4/3;width:100%;display:grid;place-items:center;background:#111927;overflow:hidden}
+.album-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.album-thumb .album-placeholder{font-size:12px;color:var(--muted);padding:8px;text-align:center}
+.album-tile-meta{padding:9px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;flex-wrap:wrap;width:100%;color:var(--muted)}
+.album-tile-meta strong{color:var(--gold);font-size:12px;overflow-wrap:anywhere;max-width:100%}.album-tile-meta span{white-space:nowrap}
+.album-empty{padding:25px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:15px}
+.album-empty>div{font-size:40px;color:var(--gold);line-height:1.1;margin-bottom:8px}
+.album-empty strong{display:block;color:var(--text);margin:3px 0}.album-empty p{font-size:12px}
+.album-error{color:#ffc9c9;background:#472734;border:1px solid #925167;border-radius:9px;padding:12px;font-size:12px;margin-bottom:10px}
+.album-more{width:100%;margin-top:14px}
+.album-viewer{position:fixed;inset:0;z-index:50;background:#0a101bed;padding:max(16px,env(safe-area-inset-top)) 13px calc(15px + var(--safe));display:flex;flex-direction:column;gap:14px}
+.album-viewer-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.album-viewer-top strong{font-size:15px;overflow-wrap:anywhere}.album-viewer-top p{font-size:12px}
+.album-viewer-image{flex:1;min-height:0;display:grid;place-items:center}
+.album-viewer-image img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.album-viewer-bottom{display:flex;justify-content:center;min-height:40px}.album-viewer-bottom button{color:#ffc6d1}
+@media(min-width:640px){.album-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:950px){.album-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
