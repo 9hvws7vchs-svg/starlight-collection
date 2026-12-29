@@ -5,9 +5,12 @@ const safeSet=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));
 const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const ownLocal=safeGet("at-local-v1",{});let local=ownLocal;
 let client=null,user=null,room=null,members=[],shared={},channel=null,poll=null,cloudBusy=false,syncing=false,connected=false,toastTimer=null,revision=0;
-let scope="mine",statusFilter="all",batch=false,selected=new Set(),layout=safeGet("at-layout","grid"),page="cards",visible=[],advanced=false;
+let scope="mine",statusFilter="all",batch=false,selected=new Set(),layout=safeGet("at-layout","grid"),page="cards",visible=[],advanced=false,groupBy=safeGet("at-group-by-v2","number");
 let config=safeGet("at-config-v1",null)||window.AIKATSU_CONFIG||{url:"",key:""};
 const types={"キュート":"#f5abc7","クール":"#a5caff","セクシー":"#dac1fe","ポップ":"#f6d18b"};
+const rarities={ER:{color:"#e5b4ff",label:"アンコールレア"},PR:{color:"#f4cf80",label:"プレミアムレア"},R:{color:"#91d8f6",label:"レア"},N:{color:"#b7c4d4",label:"ノーマル"}};
+const rarityOrder=["ER","PR","R","N"];
+const typeOrder=["キュート","クール","セクシー","ポップ"];
 const group=c=>c.id.split("-")[0];
 const normalize=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s・ー‐−–]/g,"");
 const blank={owned:false,wanted:false};
@@ -37,21 +40,34 @@ function renderSummary(){
 }
 function officialLink(c){return "https://dcd.aikatsu.com/encore/cardlist/?search=true&free="+encodeURIComponent(c.id+"_"+c.rarity)}
 function cardHtml(c){
- const a=own(c.key),b=other(c.key),v=current(c.key),p=mate(),chosen=selected.has(c.key),isEdit=scope!=="partner",color=types[c.type]||"#b9c7d8",stateClass=v.owned?" is-owned":"",selectionClass=chosen?" is-selected":"";
+ const a=own(c.key),b=other(c.key),v=current(c.key),p=mate(),chosen=selected.has(c.key),isEdit=scope!=="partner",color=types[c.type]||"#b9c7d8",rareColor=rarities[c.rarity]?.color||"#b9c7d8",stateClass=v.owned?" is-owned":"",selectionClass=chosen?" is-selected":"";
  const action=batch?'<button class="select-card '+(chosen?'checked':'')+'" data-action="select" aria-pressed="'+chosen+'">'+(chosen?'✓ 選択済み':'＋ 選択する')+'</button>':isEdit?'<div class="card-actions"><button class="own '+(a.owned?'on':'')+'" data-action="own" aria-pressed="'+a.owned+'" aria-label="'+h(c.name)+' 所持チェック"><span>'+(a.owned?'✓':'○')+'</span>'+(a.owned?'所持済み':'所持')+'</button><button class="want '+(a.wanted?'on':'')+'" data-action="want" aria-pressed="'+a.wanted+'" aria-label="'+h(c.name)+' 欲しい"><span>'+(a.wanted?'♥':'♡')+'</span>欲しい</button></div>':'<div class="card-actions"><span class="partner-pill '+(b.owned?'yes':'')+'">'+(b.owned?'✓ 所持済み':'未所持')+'</span><span class="partner-pill">'+(b.wanted?'♥ 欲しい':'―')+'</span></div>';
- return '<article class="card-item'+stateClass+selectionClass+'" data-key="'+h(c.key)+'" style="--accent:'+color+'"><div class="card-top"><span class="card-id">'+h(c.id)+'</span><span class="tag">'+h(c.rarity)+'</span><span class="variant-label '+(c.variant==="パラレル"?'parallel':'')+'">'+(c.variant==="パラレル"?'✧ パラレル':group(c)==="EP"?"プロモーション":"通常版")+'</span></div><div class="card-body"><div class="card-name">'+h(c.name)+'</div><div class="meta"><b>'+h(c.type)+'</b> · '+h(c.category)+'<br>'+h(c.brand)+'</div><div class="detail-row"><a class="official" href="'+h(officialLink(c))+'" target="_blank" rel="noopener" aria-label="'+h(c.id)+' 公式カード画像を確認">公式画像 ↗</a>'+(p&&scope!=="partner"?'<span class="partner-pill '+(b.owned?'yes':'')+'">'+h(p.display_name)+' '+(b.owned?'✓':'○')+(b.wanted?' ♥':'')+'</span>':'')+'</div>'+action+'</div></article>';
+ return '<article class="card-item'+stateClass+selectionClass+'" data-key="'+h(c.key)+'" style="--accent:'+color+';--rare-color:'+rareColor+'"><div class="card-top"><span class="card-id">'+h(c.id)+'</span><span class="tag" title="'+h(rarities[c.rarity]?.label||c.rarity)+'">'+h(c.rarity)+'</span><span class="variant-label '+(c.variant==="パラレル"?'parallel':'')+'">'+(c.variant==="パラレル"?'✧ パラレル':group(c)==="EP"?"プロモーション":"通常版")+'</span></div><div class="card-body"><div class="card-name">'+h(c.name)+'</div><div class="meta"><span class="type-chip"><i></i>'+h(c.type)+'</span><span class="category-label">'+h(c.category)+'</span><br>'+h(c.brand)+'</div><div class="detail-row"><a class="official" href="'+h(officialLink(c))+'" target="_blank" rel="noopener" aria-label="'+h(c.id)+' 公式カード画像を確認">公式画像 ↗</a>'+(p&&scope!=="partner"?'<span class="partner-pill '+(b.owned?'yes':'')+'">'+h(p.display_name)+' '+(b.owned?'✓':'○')+(b.wanted?' ♥':'')+'</span>':'')+'</div>'+action+'</div></article>';
+}
+function groupedCardHtml(list){
+ if(groupBy==="number"||!["rarity","type"].includes(groupBy))return list.map(cardHtml).join("");
+ const field=groupBy, order=field==="rarity"?rarityOrder:typeOrder;
+ const labels=[...order,...[...new Set(list.map(c=>c[field]))].filter(v=>!order.includes(v))];
+ return labels.map(v=>{
+  const set=list.filter(c=>c[field]===v);if(!set.length)return "";
+  const color=field==="rarity"?(rarities[v]?.color||"#b9c7d8"):(types[v]||"#b9c7d8");
+  const label=field==="rarity"?v+"  "+(rarities[v]?.label||""):v;
+  const owned=set.filter(c=>current(c.key).owned).length;
+  return '<div class="group-heading" style="--group-color:'+color+'"><h3><i></i>'+h(label)+'</h3><span>'+owned+' / '+set.length+' 所持</span></div>'+set.map(cardHtml).join("");
+ }).join("");
 }
 function render(){
  if(scope!=="mine"&&!mate()){scope="mine";batch=false;selected.clear()}
  renderSummary();visible=getVisible();const mode=scope==="partner";if(mode){batch=false;selected.clear()}
  $("cardList").classList.toggle("list-mode",layout==="list");$("layoutToggle").textContent=layout==="list"?"▦ グリッド":"▤ リスト";
- $("cardList").innerHTML=visible.map(cardHtml).join("");$("emptyState").hidden=visible.length>0;
+ $("cardList").innerHTML=groupedCardHtml(visible);$("emptyState").hidden=visible.length>0;
  $("resultCount").textContent=visible.length+" / "+cards.length+" 種を表示";
  $("listHeading").textContent=statusFilter==="wanted"?"欲しいカード":"カード一覧";
  $("batchBar").hidden=!batch;$("batchToggle").classList.toggle("gold",batch);$("batchToggle").classList.toggle("secondary",!batch);$("batchToggle").textContent=batch?"選択を終了":"☑ 一括選択";$("batchToggle").disabled=mode;
  $("selectedCount").textContent=selected.size+" 件選択";document.querySelectorAll("[data-batch]").forEach(b=>b.disabled=!selected.size||cloudBusy);
  document.querySelectorAll("[data-filter]").forEach(b=>{b.classList.toggle("active",b.dataset.filter===statusFilter);b.setAttribute("aria-pressed",String(b.dataset.filter===statusFilter))});
  document.querySelectorAll("[data-page]").forEach(b=>{if(b.closest("nav")){b.classList.toggle("active",b.dataset.page===page);b.setAttribute("aria-current",b.dataset.page===page?"page":"false")}});
+ document.querySelectorAll("[data-group-by]").forEach(b=>{const active=b.dataset.groupBy===groupBy;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
  $("clearSearch").hidden=!$("search").value;
  setStatus();
 }
@@ -66,6 +82,7 @@ $("resetFilters").onclick=reset;$("emptyReset").onclick=reset;
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 document.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{scope=b.dataset.scope;selected.clear();render()});
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{statusFilter=b.dataset.filter;page=statusFilter==="wanted"?"wishlist":"cards";render()});
+document.querySelectorAll("[data-group-by]").forEach(b=>b.onclick=()=>{groupBy=b.dataset.groupBy;safeSet("at-group-by-v2",groupBy);render()});
 $("layoutToggle").onclick=()=>{layout=layout==="grid"?"list":"grid";safeSet("at-layout",layout);render()};
 $("batchToggle").onclick=()=>{batch=!batch;selected.clear();render()};
 $("selectAll").onclick=()=>{visible.forEach(c=>selected.add(c.key));render()};

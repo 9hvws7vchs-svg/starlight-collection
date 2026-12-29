@@ -9,3 +9,21 @@ main{max-width:1050px;margin:auto;padding:18px 14px calc(90px + var(--safe))}.he
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 .brandmark{overflow:hidden;flex-shrink:0;padding:0;border-color:#a68c61}.brandmark img{width:100%;height:100%;object-fit:cover;display:block}.brand{min-width:0}.brand h1{font-size:clamp(16px,4.1vw,23px)}
+
+/* Starlight v2 — type and rarity have independent, labeled colors. */
+.primary-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 10px}
+.primary-filter{min-width:0;display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--gold);font-weight:700}
+.primary-filter select{width:100%;min-width:0;padding:11px 8px;border-radius:10px;border:1px solid #516079;background:var(--surface);color:var(--text);font-size:12px;min-height:43px}
+.group-control{display:flex;align-items:center;gap:5px;padding:5px;border:1px solid var(--line);background:#131c29;border-radius:11px;margin:12px 0 4px}
+.group-control>span{color:var(--muted);font-size:11px;font-weight:650;padding:0 5px;white-space:nowrap}
+.group-control button{flex:1;min-width:0;white-space:nowrap;border:1px solid transparent;border-radius:7px;padding:9px 4px;background:transparent;color:var(--muted);font-size:12px;font-weight:700}
+.group-control button.active{background:#2e3a4d;color:var(--gold);border-color:#74674e}
+.card-top .tag{color:var(--rare-color);border-color:var(--rare-color);background:color-mix(in srgb,var(--rare-color) 15%,#111927);font-size:12px;font-weight:850;letter-spacing:.04em;box-shadow:0 0 10px color-mix(in srgb,var(--rare-color) 15%,transparent)}
+.type-chip{display:inline-flex;gap:4px;align-items:center;padding:3px 6px;margin:0 4px 4px 0;border-radius:5px;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,#141b28);font-size:10px;font-weight:800;line-height:1.25}
+.type-chip i,.group-heading h3 i{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--accent)}
+.category-label{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.group-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px 10px;margin:9px 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--group-color) 14%,#192232),#192232);border-left:3px solid var(--group-color);border-radius:8px;color:var(--group-color)}
+.group-heading h3{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;line-height:1.35}
+.group-heading h3 i{background:var(--group-color)}
+.group-heading span{font-size:11px;white-space:nowrap;color:var(--muted)}
+@media(max-width:370px){.group-control>span{display:none}.group-control button{font-size:11px}.filter-row>.button.small{font-size:11px;padding:8px}}
