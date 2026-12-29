@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Starlight Collection">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>Starlight Collection</title>
+<script src="config.js" defer></script>
+<script src="cards.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="header">
+ <div class="brand"><div class="brandmark" aria-hidden="true"><img src="icon-192.png" alt=""></div><div><span class="eyebrow">ENCORE COLLECTION</span><h1>Starlight <em>Collection</em></h1></div></div>
+ <button class="sync-status" id="syncStatus" data-page="share" aria-label="共有設定"><span class="status-dot"></span><span id="statusText">この端末</span></button>
+</header>
+<main>
+<section id="collectionPage">
+ <section class="hero">
+  <div class="hero-main"><div><div class="eyebrow" id="scopeCaption">MY COLLECTION</div><h2>コレクション</h2><p id="heroSubtitle">ふたりで、ひとつずつ。</p></div><div class="hero-star" aria-hidden="true">✦<span>✧</span></div></div>
+  <div class="scope segmented" role="group" aria-label="表示する人">
+   <button data-scope="mine" class="active">自分</button><button data-scope="partner">相手</button><button data-scope="both">ふたり</button>
+  </div>
+  <div class="stats">
+    <div><span>所持済み</span><strong id="ownedCount">0</strong><small id="totalCount"></small></div>
+    <div><span>欲しい</span><strong id="wantedCount">0</strong><small>種類</small></div>
+    <div><span>達成率</span><strong id="completion">0%</strong></div>
+  </div>
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="series-progress" id="seriesProgress"></div>
+ </section>
+ <section class="catalog">
+  <div class="section-head"><div><span class="eyebrow">CARD INDEX</span><h2 id="listHeading">カード一覧</h2></div><button id="batchToggle" class="button secondary small">☑ 一括選択</button></div>
+  <div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="カード番号・名前・ブランド" aria-label="カード検索"><button id="clearSearch" aria-label="検索をクリア" hidden>×</button></div>
+  <div class="tabs status-tabs" role="group" aria-label="所持状況"><button class="active" data-filter="all">すべて</button><button data-filter="owned">所持済み</button><button data-filter="wanted">欲しい</button><button data-filter="missing">未所持</button></div>
+  <div class="filter-row"><select id="series" aria-label="弾"><option value="">全弾</option><option value="E1">1弾</option><option value="E2">2弾</option><option value="EP">プロモ</option></select><select id="rarity" aria-label="レアリティ"><option value="">レア度</option><option>PR</option><option>ER</option><option>R</option><option>N</option></select><select id="variant" aria-label="通常・パラレル"><option value="">全バージョン</option><option>通常</option><option>パラレル</option></select><button id="moreFilters" class="button secondary small" aria-expanded="false">絞り込み</button></div>
+  <div class="filter-row extra" id="advanced" hidden><select id="type" aria-label="タイプ"><option value="">全タイプ</option></select><select id="brand" aria-label="ブランド"><option value="">全ブランド</option></select><select id="category" aria-label="カテゴリ"><option value="">全カテゴリ</option></select><button id="resetFilters" class="button secondary small">リセット</button></div>
+  <div class="result-row"><span id="resultCount"></span><button class="text-button" id="layoutToggle" aria-label="一覧表示切り替え">▤ リスト</button></div>
+  <div id="batchBar" class="batchbar" hidden><div><strong id="selectedCount">0件</strong><button id="selectAll" class="text-button">表示分を全選択</button><button id="clearSelection" class="text-button">解除</button></div><div class="batch-actions"><button data-batch="own" class="button gold">✓ 所持にする</button><button data-batch="unown" class="button secondary">所持を外す</button><button data-batch="want" class="button secondary">♡ 欲しい</button><button data-batch="unwant" class="button secondary">欲しいを外す</button></div></div>
+  <div id="cardList" class="card-grid"></div>
+  <div id="emptyState" class="empty" hidden>該当するカードがありません。<br><button id="emptyReset" class="button secondary">絞り込みを解除</button></div>
+ </section>
+</section>
+<section id="sharePage" hidden>
+ <div class="page-intro"><span class="eyebrow">TOGETHER</span><h2>ふたりの共有</h2><p>それぞれのアカウントで、所持と欲しいカードを共有。</p></div>
+ <div class="panel" id="connectionPanel">
+  <h3>クラウド接続</h3><p>Supabaseの公開用URLとキーを設定すると共有できます。</p>
+  <form id="configForm"><label>Project URL<input id="projectUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" required></label><label>Publishable key / anon key<input id="publicKey" placeholder="sb_publishable_… / eyJ…" autocomplete="off" required></label><button class="button gold" type="submit">接続設定を保存</button></form>
+  <p class="hint">秘密キー（service_role / secret key）は入力しないでください。</p>
+ </div>
+ <div class="panel" id="loginPanel" hidden>
+  <h3>ログイン・新規登録</h3><p>自分用と彼氏用に、別々のメールアドレスを登録してね。</p>
+  <form id="authForm"><label>メールアドレス<input id="email" type="email" required autocomplete="email"></label><label>パスワード<input id="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="button-row"><button class="button gold" type="submit" data-auth="login">ログイン</button><button class="button secondary" type="submit" data-auth="signup">新規登録</button></div></form>
+ </div>
+ <div class="panel" id="roomPanel" hidden>
+  <h3>共有を開始</h3><p>片方がルームを作り、もう片方が同じ招待コードで参加します。</p>
+  <form id="roomForm"><label>表示名<input id="displayName" maxlength="30" required placeholder="おくら / 彼氏"></label><button class="button gold" type="submit" data-room="create">新しくルームを作る</button><label>招待コード<input id="inviteInput" autocomplete="off" placeholder="相手から受け取ったコード"></label><button type="submit" class="button secondary" data-room="join">ルームに参加</button></form>
+ </div>
+ <div class="panel" id="joinedPanel" hidden>
+  <div class="section-head"><h3>共有ルーム</h3><span class="live-tag">● 接続中</span></div>
+  <div id="memberList"></div><label>招待コード<input id="inviteCode" readonly></label><div class="button-row"><button id="copyInvite" class="button gold">コードをコピー</button><button id="manualSync" class="button secondary">同期更新</button></div>
+  <p class="hint">コードはふたりだけで共有してください。ルームに参加できるのは2人までです。</p>
+  <button id="importLocal" class="button secondary" hidden>この端末のチェックを共有に取り込む</button>
+ </div>
+ <div id="accountPanel" class="panel" hidden><h3>アカウント</h3><p id="accountEmail"></p><button class="button secondary" id="signOut">ログアウト</button></div>
+ <div class="panel"><h3>カードデータについて</h3><p>1弾・2弾・プロモのカード番号・カード名を収録。通常版と確認できたパラレル版を別々に管理できます。カード画像は転載せず、公式サイトで確認できます。</p><p class="hint">データ基準：2026年12月17日確認分。更新時はカード一覧が変わる場合があります。</p><div class="link-row"><a href="https://dcd.aikatsu.com/encore/cardlist/" target="_blank" rel="noopener">公式カードリスト ↗</a><a href="https://aikatsu-encore.com/cards" target="_blank" rel="noopener">カード情報の参考 ↗</a></div></div>
+ <div class="panel"><h3>ホーム画面に追加</h3><p>iPhoneのSafariで共有ボタンを押し、「ホーム画面に追加」を選んでね。</p></div>
+</section>
+</main>
+<nav class="bottom-nav" aria-label="ナビゲーション">
+ <button data-page="cards" class="active"><b aria-hidden="true">▦</b><span>カード</span></button>
+ <button data-page="wishlist"><b aria-hidden="true">♡</b><span>欲しい</span></button>
+ <button data-page="share"><b aria-hidden="true">♧</b><span>共有・設定</span></button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
