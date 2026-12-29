@@ -66,3 +66,29 @@ main{max-width:1050px;margin:auto;padding:18px 14px calc(90px + var(--safe))}.he
 .album-viewer-bottom{display:flex;justify-content:center;min-height:40px}.album-viewer-bottom button{color:#ffc6d1}
 @media(min-width:640px){.album-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:950px){.album-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* アイカツカード画像 */
+.card-photo {
+  display: block;
+  width: min(78%, 220px);
+  height: auto;
+  aspect-ratio: 5 / 7;
+  object-fit: contain;
+  margin: 14px auto 10px;
+  border-radius: 9px;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,.3));
+}
+
+.card-photo-placeholder {
+  width: 78%;
+  aspect-ratio: 5 / 7;
+  margin: 14px auto 10px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(244,207,128,.55);
+  border-radius: 9px;
+  color: #f4cf80;
+  font-size: 12px;
+  letter-spacing: 2px;
+  background: linear-gradient(145deg,#251b3e,#39284e);
+}
