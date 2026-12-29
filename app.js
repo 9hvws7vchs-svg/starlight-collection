@@ -1,5 +1,14 @@
 "use strict";
 const $=id=>document.getElementById(id), cards=window.CARDS||[], byKey=new Map(cards.map(c=>[c.key,c]));
+
+function cardImageUrl(c) {
+  if (c.parallel) return null;
+
+  return "https://dcd.aikatsu.com/encore/images/cardlist/card/"
+    + encodeURIComponent(c.id + "_" + c.rarity)
+    + ".webp";
+}
+
 const safeGet=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const safeSet=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
 const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
