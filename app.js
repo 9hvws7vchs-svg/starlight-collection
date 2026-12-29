@@ -1,22 +1,12 @@
 "use strict";
 const $=id=>document.getElementById(id), cards=window.CARDS||[], byKey=new Map(cards.map(c=>[c.key,c]));
 
-// Parallel image URLs point to the third-party fan site's card images.
-// Keep normal cards on the official site; never substitute normal art for parallel art.
-const PARALLEL_IDS=new Set([
-  'E1-30','E1-31','E1-32','E1-50','E1-01','E1-02','E1-03','E1-04',
-  'E1-33','E1-34','E1-35','E1-36',
-  'E2-18','E2-40','E2-41','E2-64','E2-65','E2-85',
-  'E2-42','E2-43','E2-44','E2-45','E2-66','E2-67','E2-68','E2-69'
-]);
 function cardImageUrl(c) {
-  if(c.variant==='パラレル'){
-    return PARALLEL_IDS.has(c.id)
-      ? 'https://aikatsu.fans/img/cards/'+encodeURIComponent(c.id+'_'+c.rarity+'_p1')+'.webp'
-      : null;
-  }
-  return 'https://dcd.aikatsu.com/encore/images/cardlist/card/'
-    +encodeURIComponent(c.id+'_'+c.rarity)+'.webp';
+  if (c.variant === "パラレル") return null;
+
+  return "https://dcd.aikatsu.com/encore/images/cardlist/card/"
+    + encodeURIComponent(c.id + "_" + c.rarity)
+    + ".webp";
 }
 
 const safeGet=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -76,7 +66,7 @@ function cardHtml(c){
   
  const imageUrl = cardImageUrl(c);
  const imageHtml = imageUrl
-  ? '<img class="card-photo" src="'+h(imageUrl)+'" alt="'+h(c.name)+'" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<div class=&quot;card-photo-placeholder&quot;>画像を読み込めません</div>\')">'
+  ? '<img class="card-photo" src="'+h(imageUrl)+'" alt="'+h(c.name)+'" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">'
   : '<div class="card-photo-placeholder">✧ PARALLEL ✧</div>';
 
  const a=own(c.key),b=other(c.key),v=current(c.key),p=mate(),chosen=selected.has(c.key),isEdit=scope!=="partner",color=types[c.type]||"#b9c7d8",rareColor=rarities[c.rarity]?.color||"#b9c7d8",stateClass=v.owned?" is-owned":"",selectionClass=chosen?" is-selected":"";

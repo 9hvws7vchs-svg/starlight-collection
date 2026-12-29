@@ -3,10 +3,10 @@
 // Cloud sharing requires the optional SQL migration in WARDROBE_SETUP.sql.
 const OUTFIT_SLOTS=[['top','トップス'],['bottom','ボトムス'],['shoes','シューズ'],['accessory','アクセサリー'],['full','フルコーデ']];
 const SLOT_CATS={top:['トップス','トップス&ボトムス'],bottom:['ボトムス'],shoes:['シューズ'],accessory:['アクセサリー'],full:['フルコーデ']};
-let editingCatalogSource=null,editorKind='outfit',outfitTab='catalog',creationRows=[],creationIdentity='',creationBusy=false,creationCloudReady=false,editingOutfit=null,creationLastLoad=0;
+let editorKind='outfit',outfitTab='catalog',creationRows=[],creationIdentity='',creationBusy=false,creationCloudReady=false,editingOutfit=null,creationLastLoad=0;
 const creationStorageKey=()=> 'at-wardrobe-local-v1';
 function localCreations(){return safeGet(creationStorageKey(),[])}
-function imageForOutfit(c){return c?cardImageUrl(c):null}
+function imageForOutfit(c){return c&&c.variant!=='パラレル'?cardImageUrl(c):null}
 function cardMini(c){if(!c)return '';const url=imageForOutfit(c);return url?'<img src="'+h(url)+'" alt="'+h(c.name)+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'mini-missing\',textContent:\'画像なし\'}))">':'<span class="mini-missing">PARALLEL</span>'}
 function wardrobeIdentity(){return isShared()?room.id+'/'+user.id:'local'}
 function creationError(e){console.warn('Wardrobe:',e);toast('コーデの共有設定を確認してね。SQLの実行が必要かも')}
@@ -77,21 +77,14 @@ function catalogOutfits(){
  return [...groups.values()].filter(g=>g.cards.length>=2).sort((a,b)=>a.series.localeCompare(b.series)||a.name.localeCompare(b.name,'ja'));
 }
 const suggestedOutfits=catalogOutfits();
-// Stable identifier for a suggested set, shared by both members.
-const catalogSource=g=>g.series+'|'+g.brand+'|'+g.name;
-const catalogOverride=g=>creationRows.find(r=>r.kind==='catalog'&&r.payload?.source===catalogSource(g));
-const slotFromCategory=c=>OUTFIT_SLOTS.find(([slot])=>SLOT_CATS[slot].includes(c.category))?.[0];
-function suggestedSlots(g){const slots={};for(const c of g.cards){const slot=slotFromCategory(c);if(slot&&!slots[slot])slots[slot]=c.key}return slots}
-
 function renderOutfitTiles(items,mode){
  if(!items.length)return '<div class="outfit-empty">まだ登録がないよ ✧<br>好きなカードでコーデを作ってみよう！</div>';
  return items.map(item=>{
   const row=mode==='catalog'?null:item;
-  const override=mode==='catalog'?catalogOverride(item):null;
-  const cardSet=mode==='catalog'?(override?Object.values(override.payload.slots||{}).map(k=>byKey.get(k)).filter(Boolean):item.cards):(mode==='favorites'?[byKey.get(item.payload.key)].filter(Boolean):Object.values(item.payload.slots||{}).map(k=>byKey.get(k)).filter(Boolean));
+  const cardSet=mode==='catalog'?item.cards:(mode==='favorites'?[byKey.get(item.payload.key)].filter(Boolean):Object.values(item.payload.slots||{}).map(k=>byKey.get(k)).filter(Boolean));
   const title=mode==='catalog'?item.name:mode==='favorites'?cardSet[0]?.name||'カード':item.payload.name||'マイコーデ';
-  const subtitle=mode==='catalog'?item.brand+' · '+item.series+(override?' · ✧ ふたりで補完済み':' · 自動候補'):mode==='favorites'?'お気に入りカード':mode==='manual'?'✧ 手動登録 · '+(isShared()?(members.find(m=>m.user_id===row.owner_id)?.display_name||'ふたり'):'この端末'):(isShared()?(members.find(m=>m.user_id===row.owner_id)?.display_name||'ふたりのコーデ'):'この端末');
-  const btn=mode==='catalog'?'<button class="button secondary" data-complete-catalog="'+h(suggestedOutfits.indexOf(item))+'">'+(override?'補完したコーデを見る・編集':'不足パーツを追加・補完')+'</button><button class="button secondary" data-use-catalog="'+h(suggestedOutfits.indexOf(item))+'">マイコーデに使う</button>':mode==='favorites'?'<button class="button secondary" data-fav-key="'+h(item.payload.key)+'">♥ お気に入り</button>':'<button class="button secondary" data-edit-outfit="'+h(row.id)+'">'+(mode==='manual'?'図鑑の登録を見る・編集':'コーデを見る・編集')+'</button>';
+  const subtitle=mode==='catalog'?item.brand+' · '+item.series:mode==='favorites'?'お気に入りカード':mode==='manual'?'✧ 手動登録 · '+(isShared()?(members.find(m=>m.user_id===row.owner_id)?.display_name||'ふたり'):'この端末'):(isShared()?(members.find(m=>m.user_id===row.owner_id)?.display_name||'ふたりのコーデ'):'この端末');
+  const btn=mode==='catalog'?'<button class="button secondary" data-use-catalog="'+h(suggestedOutfits.indexOf(item))+'">この組み合わせを使う</button>':mode==='favorites'?'<button class="button secondary" data-fav-key="'+h(item.payload.key)+'">♥ お気に入り</button>':'<button class="button secondary" data-edit-outfit="'+h(row.id)+'">'+(mode==='manual'?'図鑑の登録を見る・編集':'コーデを見る・編集')+'</button>';
   const deleteBtn=(mode==='mine'||mode==='manual')&&(!isShared()||row.owner_id===user.id)?'<button class="button secondary" data-delete-outfit="'+h(row.id)+'">削除</button>':'';
   return '<article class="outfit-card"><div class="outfit-mini">'+cardSet.slice(0,6).map(cardMini).join('')+'</div><h3>'+h(title)+'</h3><small>'+h(subtitle)+'</small><div class="outfit-actions">'+btn+deleteBtn+'</div></article>';
  }).join('');
@@ -104,13 +97,13 @@ function renderWardrobe(){
  $('creationSyncNote').textContent=isShared()?(creationCloudReady?'✧ このコーデとお気に入りはふたりで共有中':'⚠ 共有用SQLが未設定です。WARDROBE_SETUP.sql を実行してね。'):'✧ この端末に保存中。ふたりで共有するには共有ルームへの参加が必要です。';
  const q=normalize($('outfitSearch').value);
  $('outfitCatalog').innerHTML=renderOutfitTiles(suggestedOutfits.filter(g=>!q||normalize(g.name+' '+g.brand+' '+g.series).includes(q)),'catalog');
- $('manualCatalog').innerHTML=renderOutfitTiles(creationRows.filter(r=>r.kind==='catalog'&&!r.payload?.source&&(!q||normalize(r.payload?.name+' '+Object.values(r.payload?.slots||{}).map(k=>byKey.get(k)?.name||'').join(' ')).includes(q))),'manual');
+ $('manualCatalog').innerHTML=renderOutfitTiles(creationRows.filter(r=>r.kind==='catalog'&&(!q||normalize(r.payload?.name+' '+Object.values(r.payload?.slots||{}).map(k=>byKey.get(k)?.name||'').join(' ')).includes(q))),'manual');
  $('savedOutfits').innerHTML=renderOutfitTiles(creationRows.filter(r=>r.kind==='outfit'),'mine');
  $('favoriteCards').innerHTML=renderOutfitTiles(creationRows.filter(r=>r.kind==='favorite'&&byKey.has(r.payload?.key)),'favorites');
  renderCreationHearts();
 }
-function openOutfitEditor(row,seed,kind='outfit',source=null){
- editorKind=row?.kind||kind;editingOutfit=row||null;editingCatalogSource=source||row?.payload?.source||null;const slots=row?.payload?.slots||seed||{};
+function openOutfitEditor(row,seed,kind='outfit'){
+ editorKind=row?.kind||kind;editingOutfit=row||null;const slots=row?.payload?.slots||seed||{};
  $('outfitEditorTitle').textContent=editorKind==='catalog'?(row?'図鑑の登録を編集':'図鑑にコーデを追加'):(row?'マイコーデを編集':'新しいマイコーデ');
  $('outfitPhotoField').hidden=editorKind==='catalog';
  $('outfitEditorHint').textContent=editorKind==='catalog'?'カードを選ぶと公式画像が自動で表示されます。登録後はふたりの図鑑に載るよ。':'カードを選ぶと画像が自動で表示されます。';
@@ -146,18 +139,9 @@ $('outfitSave').onclick=async()=>{
  const slots={};$('outfitSlots').querySelectorAll('[data-outfit-slot]').forEach(el=>{if(el.value&&byKey.has(el.value))slots[el.dataset.outfitSlot]=el.value});
  if(!Object.keys(slots).length){toast('カードを1枚以上選んでね');return}
  if(editingOutfit&&isShared()&&editingOutfit.owner_id!==user.id){toast('相手のコーデは編集できません');return}
- if(await saveCreation(editorKind,{name,slots,source:editorKind==='catalog'?editingCatalogSource:null,photo:editorKind==='catalog'?null:($('outfitPhoto').value||null)},editingOutfit?.id)){$('outfitEditor').hidden=true}
+ if(await saveCreation(editorKind,{name,slots,photo:editorKind==='catalog'?null:($('outfitPhoto').value||null)},editingOutfit?.id)){$('outfitEditor').hidden=true}
 };
 $('outfitsPage').addEventListener('click',e=>{
- const complete=e.target.closest('[data-complete-catalog]');
- if(complete){const g=suggestedOutfits[Number(complete.dataset.completeCatalog)];if(!g)return;
-  const existing=catalogOverride(g);
-  if(existing&&isShared()&&existing.owner_id!==user.id){toast('この補完は相手が登録したものだよ。編集は登録者ができます');return}
-  openOutfitEditor(existing||null,existing?null:suggestedSlots(g),'catalog',catalogSource(g));
-  if(!existing)$('outfitName').value=g.name;
-  return;
- }
-
  const use=e.target.closest('[data-use-catalog]');if(use){const g=suggestedOutfits[Number(use.dataset.useCatalog)];if(!g)return;const slots={};for(const c of g.cards){const slot=OUTFIT_SLOTS.find(([k])=>SLOT_CATS[k].includes(c.category))?.[0];if(slot&&!slots[slot])slots[slot]=c.key}openOutfitEditor(null,slots);$('outfitName').value=g.name;return}
  const edit=e.target.closest('[data-edit-outfit]');if(edit){const row=creationRows.find(r=>r.id===edit.dataset.editOutfit);if(row)openOutfitEditor(row);return}
  const del=e.target.closest('[data-delete-outfit]');if(del)void deleteCreation(del.dataset.deleteOutfit);
