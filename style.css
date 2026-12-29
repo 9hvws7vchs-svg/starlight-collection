@@ -111,3 +111,10 @@ main{max-width:1050px;margin:auto;padding:18px 14px calc(90px + var(--safe))}.he
 .outfit-empty{grid-column:1/-1;padding:25px 12px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px;font-size:12px;line-height:1.8}
 @media(min-width:640px){.outfit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.outfit-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.bottom-nav{gap:1px;padding-left:2px;padding-right:2px}.bottom-nav button{padding-left:2px;padding-right:2px;font-size:10px}.bottom-nav b{font-size:21px}}
+
+/* Shared manual catalog and automatic card preview */
+.wardrobe-subheading{font-size:14px;color:var(--gold);margin:18px 0 8px}
+.outfit-image-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-height:90px;margin:10px 0 16px;padding:10px;border:1px dashed #74658a;border-radius:12px;background:#121c2b}
+.outfit-image-preview img{width:100%;aspect-ratio:5/7;object-fit:contain;border-radius:5px}
+.outfit-image-preview .mini-missing{display:grid;place-items:center;aspect-ratio:5/7;border:1px dashed #70627d;border-radius:5px;font-size:9px;color:var(--gold)}
+.outfit-preview-empty{grid-column:1/-1;align-self:center;text-align:center;color:var(--muted);font-size:12px}

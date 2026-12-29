@@ -83,6 +83,11 @@
  <p class="private-note" id="creationSyncNote">共有ルームに参加すると、ふたりのコーデとお気に入りを共有できます。</p>
  <div id="outfitCatalogPanel">
   <div class="searchbar"><span>⌕</span><input id="outfitSearch" type="search" placeholder="コーデ名・ブランドで探す"></div>
+  <button id="newCatalogOutfit" class="button gold outfit-new">＋ 足りないコーデを図鑑に登録</button>
+  <p class="hint">手動登録したコーデはふたりで共有。カードを選ぶと画像は自動で付きます。</p>
+  <h3 class="wardrobe-subheading">✧ ふたりで追加したコーデ</h3>
+  <div id="manualCatalog" class="outfit-grid"></div>
+  <h3 class="wardrobe-subheading">自動で見つけたコーデ候補</h3>
   <p class="hint">名前が共通するカードをまとめた候補です。正式なセット構成はカードを確認してね。</p>
   <div id="outfitCatalog" class="outfit-grid"></div>
  </div>
@@ -95,7 +100,9 @@
   <div class="section-head"><h3 id="outfitEditorTitle">マイコーデを編集</h3><button id="outfitCancel" class="button secondary small">閉じる</button></div>
   <label>コーデ名<input id="outfitName" maxlength="60" placeholder="ふたりのお気に入りコーデ"></label>
   <div class="outfit-picker" id="outfitSlots"></div>
-  <label>アルバムの写真を紐づける（任意）<select id="outfitPhoto"><option value="">写真なし</option></select></label>
+  <p class="hint" id="outfitEditorHint">カードを選ぶと画像が自動で表示されます。</p>
+  <div class="outfit-image-preview" id="outfitImagePreview"></div>
+  <label id="outfitPhotoField">アルバムの写真を紐づける（任意）<select id="outfitPhoto"><option value="">写真なし</option></select></label>
   <p class="hint">共有アルバムの写真を選べます。画像はアルバムに保存されたままです。</p>
   <button id="outfitSave" class="button gold">このコーデを保存 ♡</button>
  </div>
