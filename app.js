@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), cards=window.CARDS||[], byKey=new Map(cards.map(c=>[c.key,c]));
 
 function cardImageUrl(c) {
-  if (c.parallel) return null;
+  if (c.variant === "パラレル") return null;
 
   return "https://dcd.aikatsu.com/encore/images/cardlist/card/"
     + encodeURIComponent(c.id + "_" + c.rarity)
@@ -71,9 +71,10 @@ function cardHtml(c){
 
  const a=own(c.key),b=other(c.key),v=current(c.key),p=mate(),chosen=selected.has(c.key),isEdit=scope!=="partner",color=types[c.type]||"#b9c7d8",rareColor=rarities[c.rarity]?.color||"#b9c7d8",stateClass=v.owned?" is-owned":"",selectionClass=chosen?" is-selected":"";
  const hasPlayed=scope==="mine"&&played(c.key);
+ const favoriteAction='<button class="favorite-card" data-fav-key="'+h(c.key)+'" aria-label="お気に入りに登録">☆ お気に入り</button>';
  const playAction=!batch&&scope==="mine"?'<button class="play-check '+(hasPlayed?'on':'')+'" data-action="play" aria-pressed="'+hasPlayed+'" aria-label="'+h(c.name)+' 自分専用プレイ記録"><span>'+(hasPlayed?'✓':'▶')+'</span>'+(hasPlayed?'プレイ済み':'プレイ記録')+'</button>':'';
  const action=batch?'<button class="select-card '+(chosen?'checked':'')+'" data-action="select" aria-pressed="'+chosen+'">'+(chosen?'✓ 選択済み':'＋ 選択する')+'</button>':isEdit?'<div class="card-actions"><button class="own '+(a.owned?'on':'')+'" data-action="own" aria-pressed="'+a.owned+'" aria-label="'+h(c.name)+' 所持チェック"><span>'+(a.owned?'✓':'○')+'</span>'+(a.owned?'所持済み':'所持')+'</button><button class="want '+(a.wanted?'on':'')+'" data-action="want" aria-pressed="'+a.wanted+'" aria-label="'+h(c.name)+' 欲しい"><span>'+(a.wanted?'♥':'♡')+'</span>欲しい</button></div>':'<div class="card-actions"><span class="partner-pill '+(b.owned?'yes':'')+'">'+(b.owned?'✓ 所持済み':'未所持')+'</span><span class="partner-pill">'+(b.wanted?'♥ 欲しい':'―')+'</span></div>';
- return '<article class="card-item'+stateClass+selectionClass+'" data-key="'+h(c.key)+'" style="--accent:'+color+';--rare-color:'+rareColor+'"><div class="card-top"><span class="card-id">'+h(c.id)+'</span><span class="tag" title="'+h(rarities[c.rarity]?.label||c.rarity)+'">'+h(c.rarity)+'</span><span class="variant-label '+(c.variant==="パラレル"?'parallel':'')+'">'+(c.variant==="パラレル"?'✧ パラレル':group(c)==="EP"?"プロモーション":"通常版")+'</span></div>'+imageHtml+'<div class="card-body"><div class="card-name">'+h(c.name)+'</div><div class="meta"><span class="type-chip"><i></i>'+h(c.type)+'</span><span class="category-label">'+h(c.category)+'</span><br>'+h(c.brand)+'</div><div class="detail-row"><a class="official" href="'+h(officialLink(c))+'" target="_blank" rel="noopener" aria-label="'+h(c.id)+' 公式カード画像を確認">公式画像 ↗</a>'+(p&&scope!=="partner"?'<span class="partner-pill '+(b.owned?'yes':'')+'">'+h(p.display_name)+' '+(b.owned?'✓':'○')+(b.wanted?' ♥':'')+'</span>':'')+'</div>'+action+playAction+'</div></article>';
+ return '<article class="card-item'+stateClass+selectionClass+'" data-key="'+h(c.key)+'" style="--accent:'+color+';--rare-color:'+rareColor+'"><div class="card-top"><span class="card-id">'+h(c.id)+'</span><span class="tag" title="'+h(rarities[c.rarity]?.label||c.rarity)+'">'+h(c.rarity)+'</span><span class="variant-label '+(c.variant==="パラレル"?'parallel':'')+'">'+(c.variant==="パラレル"?'✧ パラレル':group(c)==="EP"?"プロモーション":"通常版")+'</span></div>'+imageHtml+'<div class="card-body"><div class="card-name">'+h(c.name)+'</div><div class="meta"><span class="type-chip"><i></i>'+h(c.type)+'</span><span class="category-label">'+h(c.category)+'</span><br>'+h(c.brand)+'</div><div class="detail-row"><a class="official" href="'+h(officialLink(c))+'" target="_blank" rel="noopener" aria-label="'+h(c.id)+' 公式カード画像を確認">公式画像 ↗</a>'+(p&&scope!=="partner"?'<span class="partner-pill '+(b.owned?'yes':'')+'">'+h(p.display_name)+' '+(b.owned?'✓':'○')+(b.wanted?' ♥':'')+'</span>':'')+'</div>'+action+playAction+favoriteAction+'</div></article>';
 }
 function groupedCardHtml(list){
  if(groupBy==="number"||!["rarity","type"].includes(groupBy))return list.map(cardHtml).join("");
@@ -102,9 +103,9 @@ function render(){
  document.querySelectorAll("[data-page]").forEach(b=>{if(b.closest("nav")){b.classList.toggle("active",b.dataset.page===page);b.setAttribute("aria-current",b.dataset.page===page?"page":"false")}});
  document.querySelectorAll("[data-group-by]").forEach(b=>{const active=b.dataset.groupBy===groupBy;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
  $("clearSearch").hidden=!$("search").value;
- setStatus();
+ setStatus();if(typeof renderCreationHearts==="function")renderCreationHearts();
 }
-function setPage(next){closeAlbumViewer();page=next;$("collectionPage").hidden=next==="share"||next==="album";$("sharePage").hidden=next!=="share";$("albumPage").hidden=next!=="album";if(next==="wishlist")statusFilter="wanted";else if(next==="cards")statusFilter="all";batch=false;selected.clear();render();renderShare();if(next==="album")void refreshAlbum(true);window.scrollTo({top:0,behavior:"instant"})}
+function setPage(next){closeAlbumViewer();page=next;$("collectionPage").hidden=next==="share"||next==="album"||next==="outfits";$("sharePage").hidden=next!=="share";$("albumPage").hidden=next!=="album";$("outfitsPage").hidden=next!=="outfits";if(next==="wishlist")statusFilter="wanted";else if(next==="cards")statusFilter="all";batch=false;selected.clear();render();renderShare();if(next==="outfits")void refreshCreations();if(next==="album")void refreshAlbum(true);window.scrollTo({top:0,behavior:"instant"})}
 function reset(){["search","series","rarity","variant","type","brand","category"].forEach(id=>$(id).value="");statusFilter="all";selected.clear();render()}
 function appendOptions(id,values){for(let value of [...new Set(values)].sort((a,b)=>a.localeCompare(b,"ja"))){const opt=document.createElement("option");opt.value=value;opt.textContent=value;$(id).append(opt)}}
 appendOptions("brand",cards.map(c=>c.brand));appendOptions("type",cards.map(c=>c.type));appendOptions("category",cards.map(c=>c.category));
@@ -193,7 +194,7 @@ async function loadRoom(){
  if(!data){room=null;members=[];shared={};connected=false;render();renderShare();return}
  const res=await client.from("at_rooms").select("id,invite_code").eq("id",data.room_id).single();
  if(res.error){toast("ルームを読み込めませんでした");return}
- room=res.data;await refreshShared();startRealtime();
+ room=res.data;await refreshShared();startRealtime();if(typeof refreshCreations==="function")void refreshCreations();
 }
 async function refreshShared(){
  if(!isShared()||syncing||cloudBusy)return;
@@ -212,7 +213,7 @@ function startRealtime(){
  if(!room||!user)return;
  let id=room.id;
  channel=client.channel("at-room-"+id).on("postgres_changes",{event:"*",schema:"public",table:"at_card_states",filter:"room_id=eq."+id},()=>void refreshShared()).on("postgres_changes",{event:"*",schema:"public",table:"at_members",filter:"room_id=eq."+id},()=>void refreshShared()).subscribe();
- poll=setInterval(()=>{if(!document.hidden){void refreshShared();if(page==="album")void refreshAlbum()}},8000);
+ poll=setInterval(()=>{if(!document.hidden){void refreshShared();if(page==="album")void refreshAlbum();if(page==="outfits")void refreshCreations()}},8000);
  void refreshShared()
 }
 $("authForm").onsubmit=async e=>{
@@ -243,7 +244,7 @@ $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(room.i
 $("manualSync").onclick=async()=>{await refreshShared();toast(connected?"同期しました":"同期できませんでした")};
 $("importLocal").onclick=async()=>{if(!confirm("この端末でチェックしたカードを自分の共有データへ追加します。既存チェックは消しません。"))return;const changes=Object.entries(local).filter(([key,s])=>byKey.has(key)&&(s.owned||s.wanted)).map(([key,s])=>[key,{owned:!!(s.owned||own(key).owned),wanted:!!(s.wanted||own(key).wanted)}]);if(await changeStates(changes))toast("端末のチェックを取り込みました")};
 $("signOut").onclick=async()=>{if(!client)return;if(!confirm("ログアウトしますか？共有データはサーバーに残ります。"))return;try{const {error}=await client.auth.signOut();if(error)throw error;stopRealtime();user=null;room=null;members=[];shared={};scope="mine";render();renderShare();toast("ログアウトしました")}catch(e){toast("ログアウトできませんでした")}};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){void refreshShared();if(page==="album")void refreshAlbum(true)}});window.addEventListener("online",()=>void refreshShared());window.addEventListener("offline",()=>{connected=false;setStatus()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){void refreshShared();if(page==="album")void refreshAlbum(true);if(page==="outfits")void refreshCreations()}});window.addEventListener("online",()=>void refreshShared());window.addEventListener("offline",()=>{connected=false;setStatus()});
 async function boot(){
  render();renderShare();
  if(config.url&&config.key){
@@ -251,7 +252,7 @@ async function boot(){
   try{
    client=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
    const {data,error}=await client.auth.getSession();if(error)throw error;user=data.session?.user||null;
-   if(user)await loadRoom();renderShare();
+   if(user)await loadRoom();renderShare();if(typeof refreshCreations==="function")void refreshCreations();
    client.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_OUT"){stopRealtime();user=null;room=null;members=[];shared={};render();renderShare()}
     else if(session?.user&&!user){user=session.user;setTimeout(()=>void loadRoom().then(renderShare),0)}

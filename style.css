@@ -92,3 +92,22 @@ main{max-width:1050px;margin:auto;padding:18px 14px calc(90px + var(--safe))}.he
   letter-spacing: 2px;
   background: linear-gradient(145deg,#251b3e,#39284e);
 }
+
+/* Wardrobe and favorites */
+.outfit-tabs{margin-bottom:16px;gap:5px}.outfit-tabs button{font-size:12px;padding:12px 4px}
+.outfit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:13px 0 20px}
+.outfit-card{min-width:0;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:9px}
+.outfit-card h3{font-size:13px;line-height:1.45;overflow-wrap:anywhere}.outfit-card small{font-size:10px;color:var(--muted)}
+.outfit-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;min-height:94px;align-items:start}
+.outfit-mini img{width:100%;aspect-ratio:5/7;object-fit:contain;min-width:0;border-radius:5px}
+.outfit-mini .mini-missing{display:grid;place-items:center;aspect-ratio:5/7;border:1px dashed #70627d;border-radius:5px;font-size:9px;color:var(--gold)}
+.outfit-card button{font-size:11px;padding:9px 6px}.outfit-actions{display:flex;gap:5px;flex-wrap:wrap}.outfit-actions button{flex:1}
+.outfit-new{width:100%;margin-bottom:10px}.outfit-editor{border-color:#b89b65;background:linear-gradient(150deg,#293348,#182334)}
+.outfit-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.outfit-picker label{min-width:0}.outfit-picker select,#outfitPhoto{width:100%;min-width:0;padding:10px 5px;background:#121c2b;color:var(--text);border:1px solid #546176;border-radius:8px;font-size:12px}
+.favorite-card{width:100%;border:1px solid #7a6073;border-radius:8px;background:#2a2030;color:#ffd5e6;padding:8px 4px;font-size:11px;font-weight:700;margin-top:6px}
+.favorite-card.on{background:#63304b;border-color:#f5abc7;color:white}
+#creationSyncNote{margin-bottom:15px}.outfit-photo{width:100%;max-height:150px;object-fit:contain;border-radius:9px}
+.outfit-empty{grid-column:1/-1;padding:25px 12px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px;font-size:12px;line-height:1.8}
+@media(min-width:640px){.outfit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.outfit-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){.bottom-nav{gap:1px;padding-left:2px;padding-right:2px}.bottom-nav button{padding-left:2px;padding-right:2px;font-size:10px}.bottom-nav b{font-size:21px}}

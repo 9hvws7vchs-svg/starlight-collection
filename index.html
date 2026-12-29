@@ -15,6 +15,7 @@
 <script src="cards.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script src="app.js" defer></script>
+<script src="outfits.js" defer></script>
 </head>
 <body>
 <header class="header">
@@ -76,6 +77,29 @@
   <button id="albumMore" class="button secondary album-more" hidden>もっと見る</button>
  </div>
 </section>
+<section id="outfitsPage" hidden>
+ <div class="page-intro"><span class="eyebrow">STARLIGHT WARDROBE</span><h2>コーデルーム ✧</h2><p>コーデ図鑑も、ふたりのマイコーデも、ここに。</p></div>
+ <div class="segmented outfit-tabs"><button data-outfit-tab="catalog" class="active">コーデ図鑑</button><button data-outfit-tab="mine">マイコーデ</button><button data-outfit-tab="favorites">お気に入り</button></div>
+ <p class="private-note" id="creationSyncNote">共有ルームに参加すると、ふたりのコーデとお気に入りを共有できます。</p>
+ <div id="outfitCatalogPanel">
+  <div class="searchbar"><span>⌕</span><input id="outfitSearch" type="search" placeholder="コーデ名・ブランドで探す"></div>
+  <p class="hint">名前が共通するカードをまとめた候補です。正式なセット構成はカードを確認してね。</p>
+  <div id="outfitCatalog" class="outfit-grid"></div>
+ </div>
+ <div id="outfitMinePanel" hidden>
+  <button id="newOutfit" class="button gold outfit-new">＋ 新しいマイコーデを作る</button>
+  <div id="savedOutfits" class="outfit-grid"></div>
+ </div>
+ <div id="outfitFavoritesPanel" hidden><div id="favoriteCards" class="outfit-grid"></div></div>
+ <div id="outfitEditor" class="panel outfit-editor" hidden>
+  <div class="section-head"><h3 id="outfitEditorTitle">マイコーデを編集</h3><button id="outfitCancel" class="button secondary small">閉じる</button></div>
+  <label>コーデ名<input id="outfitName" maxlength="60" placeholder="ふたりのお気に入りコーデ"></label>
+  <div class="outfit-picker" id="outfitSlots"></div>
+  <label>アルバムの写真を紐づける（任意）<select id="outfitPhoto"><option value="">写真なし</option></select></label>
+  <p class="hint">共有アルバムの写真を選べます。画像はアルバムに保存されたままです。</p>
+  <button id="outfitSave" class="button gold">このコーデを保存 ♡</button>
+ </div>
+</section>
 <section id="sharePage" hidden>
  <div class="page-intro"><span class="eyebrow">TOGETHER</span><h2>ふたりの共有</h2><p>それぞれのアカウントで、所持と欲しいカードを共有。</p></div>
  <div class="panel" id="connectionPanel">
@@ -98,7 +122,7 @@
   <button id="importLocal" class="button secondary" hidden>この端末のチェックを共有に取り込む</button>
  </div>
  <div id="accountPanel" class="panel" hidden><h3>アカウント</h3><p id="accountEmail"></p><button class="button secondary" id="signOut">ログアウト</button></div>
- <div class="panel"><h3>カードデータについて</h3><p>1弾・2弾・プロモのカード番号・カード名を収録。通常版と確認できたパラレル版を別々に管理できます。カード画像は転載せず、公式サイトで確認できます。</p><p class="hint">データ基準：2026年12月17日確認分。更新時はカード一覧が変わる場合があります。</p><div class="link-row"><a href="https://dcd.aikatsu.com/encore/cardlist/" target="_blank" rel="noopener">公式カードリスト ↗</a><a href="https://aikatsu-encore.com/cards" target="_blank" rel="noopener">カード情報の参考 ↗</a></div></div>
+ <div class="panel"><h3>カードデータについて</h3><p>1弾・2弾・プロモのカード番号・カード名を収録。通常版と確認できたパラレル版を別々に管理できます。通常カードの画像は公式サイトから読み込みます。パラレル版は画像が確認できた場合に追加します。</p><p class="hint">データ基準：2026年12月17日確認分。更新時はカード一覧が変わる場合があります。</p><div class="link-row"><a href="https://dcd.aikatsu.com/encore/cardlist/" target="_blank" rel="noopener">公式カードリスト ↗</a><a href="https://aikatsu-encore.com/cards" target="_blank" rel="noopener">カード情報の参考 ↗</a></div></div>
  <div class="panel"><h3>ホーム画面に追加</h3><p>iPhoneのSafariで共有ボタンを押し、「ホーム画面に追加」を選んでね。</p></div>
 </section>
 </main>
@@ -111,6 +135,7 @@
  <button data-page="cards" class="active"><b aria-hidden="true">▦</b><span>カード</span></button>
  <button data-page="wishlist"><b aria-hidden="true">♡</b><span>欲しい</span></button>
  <button data-page="album"><b aria-hidden="true">▧</b><span>アルバム</span></button>
+ <button data-page="outfits"><b aria-hidden="true">✧</b><span>コーデ</span></button>
  <button data-page="share"><b aria-hidden="true">♧</b><span>共有・設定</span></button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
